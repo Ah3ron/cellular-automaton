@@ -1,134 +1,164 @@
 <script>
-	import { onMount, afterUpdate } from 'svelte';
+	import { onMount } from 'svelte';
 	import { settings } from '../stores';
+	import {
+		createGrid,
+		fillRandom,
+		createNeighborTable,
+		step,
+		packHex,
+		cssHex
+	} from '../lib/simulation';
 
-	let canvas,
-		ctx,
-		animationFrame,
-		isMounted = false,
-		backupGrid;
-	let grid = new Uint8Array(),
-		nextGrid = new Uint8Array(),
-		colors = [];
+	let canvas;
+	let gap;
+	let ctx;
+	let imageData;
+	let pixels;
 
-	const getIndex = (x, y) => y * $settings.cols + x;
-	const createGrid = (r, c) => new Uint8Array(r * c).fill(0);
+	let grid = new Uint8Array(0);
+	let nextGrid = new Uint8Array(0);
+	let neighbors = new Int32Array(0);
+	let rows = 0;
+	let cols = 0;
+	let cellSize = 12;
+	let colorCount = 1;
+	let gridColorCount = 1;
+	let palette = [0xff000000];
+	let background = '#000000';
 
-	const resize = () => {
-		if (!isMounted || $settings.paused) return;
+	let paused = false;
+	let animationFrame = 0;
+	let isMounted = false;
+	let lastCellSize = 0;
+	let lastColors = null;
 
-		const dpr = window.devicePixelRatio || 1;
-		canvas.width = window.innerWidth * dpr;
-		canvas.height = window.innerHeight * dpr;
-		ctx.scale(dpr, dpr);
-
-		$settings.cols = Math.ceil(window.innerWidth / $settings.cellSize);
-		$settings.rows = Math.ceil(window.innerHeight / $settings.cellSize);
-
-		grid = createGrid($settings.rows, $settings.cols);
-		nextGrid = createGrid($settings.rows, $settings.cols);
-		randomizeGrid();
+	const updateGap = () => {
+		if (!gap) return;
+		gap.style.width = `${cols * cellSize}px`;
+		gap.style.height = `${rows * cellSize}px`;
+		gap.style.backgroundImage =
+			`linear-gradient(to right, transparent calc(100% - 1px), ${background} 0), ` +
+			`linear-gradient(to bottom, transparent calc(100% - 1px), ${background} 0)`;
+		gap.style.backgroundSize = `${cellSize}px ${cellSize}px`;
 	};
 
-	const randomizeGrid = () => {
-		for (let i = 0; i < grid.length; i++)
-			grid[i] = Math.floor(Math.random() * $settings.colors.length);
-		draw();
+	const rebuild = () => {
+		const width = window.innerWidth;
+		const height = window.innerHeight;
+		cols = Math.ceil(width / cellSize);
+		rows = Math.ceil(height / cellSize);
+
+		canvas.width = cols;
+		canvas.height = rows;
+		canvas.style.width = `${cols * cellSize}px`;
+		canvas.style.height = `${rows * cellSize}px`;
+		imageData = ctx.createImageData(cols, rows);
+		pixels = new Uint32Array(imageData.data.buffer);
+		updateGap();
+
+		grid = createGrid(rows, cols);
+		nextGrid = createGrid(rows, cols);
+		neighbors = createNeighborTable(rows, cols);
+		fillRandom(grid, colorCount);
+		gridColorCount = colorCount;
 	};
 
-	const draw = () => {
-		if (!ctx || !grid) return;
+	const render = () => {
+		if (!pixels) return;
+		for (let i = 0; i < grid.length; i++) pixels[i] = palette[grid[i]];
+		ctx.putImageData(imageData, 0, 0);
+	};
 
-		ctx.fillStyle = colors[0];
-		ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-		for (let y = 0; y < $settings.rows; y++) {
-			for (let x = 0; x < $settings.cols; x++) {
-				const ci = grid[getIndex(x, y)];
-				if (ci === 0) continue;
-				ctx.fillStyle = colors[ci];
-				ctx.fillRect(
-					x * $settings.cellSize,
-					y * $settings.cellSize,
-					$settings.cellSize - 1,
-					$settings.cellSize - 1
-				);
+	const applyColors = (colors) => {
+		const list = colors && colors.length ? colors : ['000000'];
+		colorCount = list.length;
+		palette = list.map(packHex);
+		background = cssHex(list[0]);
+		if (grid.length && gridColorCount !== colorCount) {
+			for (let i = 0; i < grid.length; i++) {
+				if (grid[i] >= colorCount) grid[i] %= colorCount;
 			}
+			gridColorCount = colorCount;
 		}
+		updateGap();
 	};
 
-	const update = () => {
-		const { cols, rows } = $settings;
-		const cl = $settings.colors.length;
-
-		for (let y = 0; y < rows; y++) {
-			for (let x = 0; x < cols; x++) {
-				let count = 0;
-				const current = grid[getIndex(x, y)];
-
-				for (let dy = -1; dy <= 1; dy++) {
-					for (let dx = -1; dx <= 1; dx++) {
-						if (dx === 0 && dy === 0) continue;
-						const ny = (y + dy + rows) % rows;
-						const nx = (x + dx + cols) % cols;
-						if (grid[getIndex(nx, ny)] === (current + 1) % cl) count++;
-					}
-				}
-				nextGrid[getIndex(x, y)] = count >= 3 ? (current + 1) % cl : current;
-			}
-		}
+	const advance = () => {
+		step(grid, nextGrid, neighbors, colorCount);
 		[grid, nextGrid] = [nextGrid, grid];
+		render();
 	};
 
-	const animate = () => {
-		if (!isMounted) return;
-		if (!$settings.paused) {
-			update();
-			draw();
+	const loop = () => {
+		if (!isMounted || paused) {
+			animationFrame = 0;
+			return;
 		}
-		animationFrame = requestAnimationFrame(animate);
+		advance();
+		animationFrame = requestAnimationFrame(loop);
+	};
+
+	const start = () => {
+		if (!isMounted || paused || animationFrame) return;
+		animationFrame = requestAnimationFrame(loop);
+	};
+
+	const stop = () => {
+		if (animationFrame) cancelAnimationFrame(animationFrame);
+		animationFrame = 0;
+	};
+
+	const onResize = () => {
+		if (!isMounted) return;
+		rebuild();
+		render();
+	};
+
+	const sync = (nextCellSize, nextColors, nextPaused) => {
+		if (nextColors !== lastColors) {
+			lastColors = nextColors;
+			applyColors(nextColors);
+			render();
+		}
+		if (nextCellSize !== lastCellSize) {
+			lastCellSize = nextCellSize;
+			cellSize = nextCellSize;
+			rebuild();
+			render();
+		}
+		if (nextPaused !== paused) {
+			paused = nextPaused;
+			if (paused) stop();
+			else start();
+		}
 	};
 
 	onMount(() => {
 		isMounted = true;
 		ctx = canvas.getContext('2d', { alpha: false });
-		colors = ($settings.colors || ['000000']).map((c) => `#${c}`);
-		resize();
-		animate();
+		cellSize = $settings.cellSize;
+		lastCellSize = cellSize;
+		lastColors = $settings.colors;
+		paused = !!$settings.paused;
+		applyColors(lastColors);
+		rebuild();
+		render();
+		if (!paused) start();
 
-		const resizeHandler = () => {
-			if (!$settings.paused) {
-				cancelAnimationFrame(animationFrame);
-				resize();
-				animate();
-			}
-		};
-
-		window.addEventListener('resize', resizeHandler);
+		window.addEventListener('resize', onResize);
 		return () => {
-			window.removeEventListener('resize', resizeHandler);
-			cancelAnimationFrame(animationFrame);
 			isMounted = false;
+			stop();
+			window.removeEventListener('resize', onResize);
 		};
 	});
 
-	afterUpdate(() => {
-		if (isMounted && !$settings.paused) {
-			colors = ($settings.colors || ['000000']).map((c) => `#${c}`);
-			const newCols = Math.ceil(window.innerWidth / $settings.cellSize);
-			const newRows = Math.ceil(window.innerHeight / $settings.cellSize);
-			newCols !== $settings.cols || newRows !== $settings.rows ? resize() : draw();
-		}
-	});
-
-	$: {
-		if ($settings.paused) backupGrid = grid?.slice();
-		else if (backupGrid) {
-			grid = new Uint8Array(backupGrid);
-			backupGrid = null;
-			draw();
-		}
-	}
+	$: if (isMounted) sync($settings.cellSize, $settings.colors, !!$settings.paused);
 </script>
 
-<canvas bind:this={canvas} class="h-full w-full" style="touch-action: none;"></canvas>
+<div class="relative h-full w-full flex-1 overflow-hidden">
+	<canvas bind:this={canvas} class="block" style="image-rendering: pixelated; touch-action: none;"
+	></canvas>
+	<div bind:this={gap} class="pointer-events-none absolute left-0 top-0"></div>
+</div>
