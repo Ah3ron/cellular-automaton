@@ -141,7 +141,7 @@
 		role="dialog"
 		aria-label="Color picker"
 		use:placeDialog={anchor}
-		class="rounded-box border-base-content/10 bg-base-100 fixed z-10 w-[min(20rem,calc(100vw-1.5rem))] space-y-3 border p-3 shadow-2xl"
+		class="rounded-box border-base-content/10 bg-base-100 fixed z-10 w-[min(16rem,calc(100vw-1.5rem))] space-y-2 border p-2.5 shadow-2xl"
 	>
 		<div class="flex items-center justify-between">
 			<h2 class="text-sm font-semibold">Pick color</h2>
@@ -163,7 +163,7 @@
 			aria-valuemax="100"
 			aria-valuenow={Math.round(hsv.v * 100)}
 			aria-valuetext={`Saturation ${Math.round(hsv.s * 100)}%, brightness ${Math.round(hsv.v * 100)}%`}
-			class="border-base-content/10 relative h-36 w-full cursor-crosshair touch-none overflow-hidden rounded-lg border select-none"
+			class="border-base-content/10 relative h-28 w-full cursor-crosshair touch-none overflow-hidden rounded-lg border bg-origin-border select-none"
 			style="background-color: hsl({hsv.h}, 100%, 50%); background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);"
 			onpointerdown={svDown}
 			onpointermove={svMove}
