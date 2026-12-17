@@ -21,10 +21,10 @@ Watch colorful cells dance and evolve while you control their universe! ✨
    `git clone https://github.com/Ah3ron/cellular-automaton.git`
 
 2. **Install candy dependencies**  
-   `npm install`
+   `pnpm install`
 
 3. **Start the magic**  
-   `npm run dev`
+   `pnpm dev`
 
 4. **Visit wonderland**  
    Open `http://localhost:5173` in your browser!
@@ -32,7 +32,7 @@ Watch colorful cells dance and evolve while you control their universe! ✨
 ## 🧁 Customize Your World
 
 ```javascript
-// In stores.js - Make it your own!
+// In src/lib/settings.svelte.js - Make it your own!
 colors: ['ff9ff3', 'feca57', 'ff6b6b'], // Your custom palette 🌈
 cellSize: 12, // Make cells chonky or tiny 🐾
 ```
