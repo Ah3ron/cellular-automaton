@@ -1,6 +1,7 @@
 import { performance } from 'node:perf_hooks';
 import assert from 'node:assert/strict';
-import { createGrid, createNeighborTable, step, packHex } from '../src/lib/simulation.js';
+import { createGrid, createNeighborTable, step } from '../src/lib/simulation.js';
+import { packHex } from '../src/lib/color.js';
 
 // Reference implementation copied from the original Canvas.svelte update().
 function originalStep(grid, nextGrid, rows, cols, colorCount) {

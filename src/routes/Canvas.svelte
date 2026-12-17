@@ -1,17 +1,11 @@
 <script>
 	import { onMount } from 'svelte';
-	import { settings } from '../stores';
-	import {
-		createGrid,
-		fillRandom,
-		createNeighborTable,
-		step,
-		packHex,
-		cssHex
-	} from '../lib/simulation';
+	import { settings } from '#lib/settings.svelte';
+	import { createGrid, fillRandom, createNeighborTable, step } from '#lib/simulation';
+	import { packHex, cssHex } from '#lib/color';
 
-	let canvas;
-	let gap;
+	let canvas = $state();
+	let gap = $state();
 	let ctx;
 	let imageData;
 	let pixels;
@@ -29,7 +23,7 @@
 
 	let paused = false;
 	let animationFrame = 0;
-	let isMounted = false;
+	let isMounted = $state(false);
 	let lastCellSize = 0;
 	let lastColors = null;
 
@@ -137,10 +131,10 @@
 	onMount(() => {
 		isMounted = true;
 		ctx = canvas.getContext('2d', { alpha: false });
-		cellSize = $settings.cellSize;
+		cellSize = settings.cellSize;
 		lastCellSize = cellSize;
-		lastColors = $settings.colors;
-		paused = !!$settings.paused;
+		lastColors = settings.colors;
+		paused = !!settings.paused;
 		applyColors(lastColors);
 		rebuild();
 		render();
@@ -154,11 +148,13 @@
 		};
 	});
 
-	$: if (isMounted) sync($settings.cellSize, $settings.colors, !!$settings.paused);
+	$effect(() => {
+		if (isMounted) sync(settings.cellSize, settings.colors, !!settings.paused);
+	});
 </script>
 
 <div class="relative h-full w-full flex-1 overflow-hidden">
 	<canvas bind:this={canvas} class="block" style="image-rendering: pixelated; touch-action: none;"
 	></canvas>
-	<div bind:this={gap} class="pointer-events-none absolute left-0 top-0"></div>
+	<div bind:this={gap} class="pointer-events-none absolute top-0 left-0"></div>
 </div>

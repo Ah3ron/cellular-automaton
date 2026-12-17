@@ -49,22 +49,3 @@ export function step(grid, next, neighbors, colorCount) {
 		next[i] = count >= 3 ? target : current;
 	}
 }
-
-function normalizeHex(hex) {
-	let h = String(hex || '');
-	if (h.length === 3 && /^[0-9a-f]{3}$/i.test(h)) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-	return /^[0-9a-f]{6}$/i.test(h) ? h : null;
-}
-
-export function cssHex(hex) {
-	const h = normalizeHex(hex);
-	return h ? `#${h}` : '#000000';
-}
-
-// Pack an RGBA color into the native little-endian Uint32 layout of ImageData.
-export function packHex(hex) {
-	const h = normalizeHex(hex);
-	if (!h) return 0xff000000;
-	const n = parseInt(h, 16);
-	return (0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16)) >>> 0;
-}
