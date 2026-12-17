@@ -39,12 +39,11 @@ cellSize: 12, // Make cells chonky or tiny 🐾
 
 ## 🎮 Controls Guide
 
-| Button          | Magic Spell Effect          |
-|-----------------|-----------------------------|
-| 🎨 Color Picker | Changes cell outfits!       |
+| Button          | Magic Spell Effect         |
+| --------------- | -------------------------- |
+| 🎨 Color Picker | Changes cell outfits!      |
 | ⏯️ Play/Pause   | Freeze time like Elsa! ❄️  |
 | 📏 Cell Size    | Make cells grow/shrink! 🌱 |
-
 
 ## 🧶 Built With Love Using
 
@@ -54,4 +53,4 @@ cellSize: 12, // Make cells chonky or tiny 🐾
 
 ## 🌻 License
 
-This project is sprinkled with [MIT License](LICENSE) magic! 
+This project is sprinkled with [MIT License](LICENSE) magic!
